@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../assets/favicon.svg">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.0">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.1">
     
     
       
@@ -1073,6 +1073,17 @@
     <span class="md-ellipsis">
       
         Muxed vs. sidecar output
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#custom-font-and-style" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Custom font and style
       
     </span>
   </a>
@@ -2371,6 +2382,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#custom-font-and-style" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Custom font and style
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#fonts-for-styled-subtitles" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2537,7 +2559,10 @@ shown in track listings. The <strong>Extension</strong> column is the file exten
 <p><code>fTTML</code> (STPP) and <code>fVTT</code> (WVTT) are the fragmented, MP4-box-encapsulated forms that
 DASH and HLS deliver. You never keep these as-is: right after download they are
 unwrapped into their plain counterparts (<code>fTTML</code> becomes TTML and <code>fVTT</code> becomes
-WebVTT), so you always end up with an editable text subtitle. Note that this is a
+WebVTT), so you always end up with an editable text subtitle. For a DASH track, the
+unwrap also subtracts the manifest's <code>presentationTimeOffset</code> from the cue times, so the
+subtitles stay in sync with the video. For an ISM track whose cues count from the start of
+each fragment, the unwrap moves every cue onto the timeline of the track. Note that this is a
 one-way, source-only relationship: you can convert <em>from</em> these boxed formats, but no
 backend can write them as an output target, so they can never be a conversion
 destination.</p>
@@ -2550,7 +2575,7 @@ format-appropriate clean-up to make a single, valid file:</p>
   <code>&amp;lrm;</code> / <code>&amp;rlm;</code> bidirectional entities.</li>
 <li><strong>Segment merging</strong>: when a WebVTT or boxed subtitle arrives as many DASH/HLS
   segments, unshackle merges the segments back into one continuous document with
-  correct timing.</li>
+  correct timing. A cue that a segment boundary cuts in two comes out as one cue.</li>
 <li><strong>WebVTT sanitization</strong>: merged WebVTT runs through a repair pipeline that clamps
   negative timestamps to <code>00:00:00.000</code>, removes stray cue identifiers (like <code>Q0</code>, <code>Q1</code>)
   that confuse downstream parsers, and merges multi-line cues that a service split into
@@ -2581,7 +2606,7 @@ format-appropriate clean-up to make a single, valid file:</p>
 </tr>
 <tr>
 <td><code>--require-subs</code></td>
-<td>Require these languages to exist; if present, download <strong>all</strong> subtitles. Cannot be combined with <code>--s-lang</code>.</td>
+<td>Require these languages to exist. The title fails if one is missing. <code>--s-lang</code> still decides what to keep.</td>
 </tr>
 <tr>
 <td><code>-fs</code>, <code>--forced-subs</code></td>
@@ -2612,6 +2637,10 @@ format-appropriate clean-up to make a single, valid file:</p>
 <td>Output subtitle format / conversion target (see <a href="#converting-subtitle-formats">conversion</a>).</td>
 </tr>
 <tr>
+<td><code>--sub-font</code></td>
+<td>Font for subtitles converted to ASS; implies <code>--sub-format ass</code> (see <a href="#custom-font-and-style">custom font and style</a>).</td>
+</tr>
+<tr>
 <td><code>--skip-subtitle-errors</code></td>
 <td>Skip a subtitle that fails to download instead of aborting the whole title.</td>
 </tr>
@@ -2627,21 +2656,16 @@ regional form only when the title has no such variant. A tag with a region match
 that variant:</p>
 <div class="language-shell highlight"><span class="filename">Only Latin-American Spanish, no other Spanish variants</span><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>unshackle<span class="w"> </span>dl<span class="w"> </span>--s-lang<span class="w"> </span>es-419<span class="w"> </span>EXAMPLE<span class="w"> </span><span class="s1">'https://www.example.com/...'</span>
 </span></code></pre></div>
-<p>If a requested language is missing, unshackle stops with an error. With <code>--best-available</code>,
-it continues with the languages it found and tells you which ones it dropped. See
+<p>If a requested language is missing, unshackle continues with the languages it found and
+tells you which ones it dropped. To stop the title instead, use <code>--require-subs</code>. See
 <a href="../downloading/#exact-vs-fuzzy-matching">exact vs fuzzy matching</a> for the full rules.</p>
 <h3 id="requiring-languages-before-downloading">Requiring languages before downloading<a class="headerlink" href="#requiring-languages-before-downloading" title="Permanent link">&para;</a></h3>
-<p><code>--require-subs</code> is a gate rather than a filter. It downloads <strong>all</strong> available
-subtitles, but only if every language you name is present. If any is missing, the title
-errors out. This is useful for batch jobs where you want a title without your must-have
-language to fail loudly, and not to silently give a partial result.</p>
+<p><code>--require-subs</code> is a gate rather than a filter. If any language you name is missing, the
+title fails, even under <code>--best-available</code>. It does not select tracks: <code>--s-lang</code> still
+decides what to keep. This is useful for batch jobs where you want a title without your
+must-have language to fail loudly, and not to silently give a partial result.</p>
 <div class="language-shell highlight"><span class="filename">Fail unless both English and French subs exist, then grab everything</span><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>unshackle<span class="w"> </span>dl<span class="w"> </span>--require-subs<span class="w"> </span>en,fr<span class="w"> </span>EXAMPLE<span class="w"> </span>B0ABCDEFGH
 </span></code></pre></div>
-<div class="admonition warning">
-<p class="admonition-title"><code>--require-subs</code> and <code>--s-lang</code> are mutually exclusive</p>
-<p>Because <code>--require-subs</code> forces downloading of all subtitle languages, it cannot be
-combined with <code>--s-lang</code>. Choose one or the other.</p>
-</div>
 <h3 id="forced-subtitles">Forced subtitles<a class="headerlink" href="#forced-subtitles" title="Permanent link">&para;</a></h3>
 <p>Forced tracks carry only the important on-screen signs and foreign-dialogue lines meant
 to display even when you watch in your own language. They are <strong>excluded by
@@ -2668,7 +2692,9 @@ with a warning.</p>
 flags drive selection, sort order, output filenames, and the Matroska track flags.</p>
 <ul>
 <li><strong>Forced</strong>: only signs and foreign dialogue, meant to play when the audio language
-  matches. Off by default. Enable it with <code>--forced-subs</code>.</li>
+  matches. Off by default. Enable it with <code>--forced-subs</code>. To choose which type gets the
+  default flag in the file, set
+  <a href="../../reference/configuration/download/#muxing"><code>muxing.default_subtitle_type</code></a>.</li>
 <li><strong>SDH</strong> (Subtitles for the Deaf and Hard-of-Hearing, also called HOH): a full
   transcript that includes both dialogue and non-speech sound cues.</li>
 <li><strong>CC</strong> (Closed Captions): captions originating from an EIA-608/708 broadcast stream,
@@ -2998,6 +3024,53 @@ in the name, so players and media managers can match them automatically:</p>
 <a href="#subtitle-configuration"><code>sidecar_format</code></a> config key sets the sidecar file format. Use
 a format name like <code>srt</code> or <code>vtt</code>, or <code>original</code> to keep each subtitle in its downloaded
 format.</p>
+<h2 id="custom-font-and-style">Custom font and style<a class="headerlink" href="#custom-font-and-style" title="Permanent link">&para;</a></h2>
+<p>Services mostly deliver WebVTT, which players draw in their own plain font. To use a font
+of your choice, unshackle converts the subtitles to ASS and gives them one style:</p>
+<div class="language-shell highlight"><span class="filename">Convert to ASS in a custom font</span><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>unshackle<span class="w"> </span>dl<span class="w"> </span>--sub-font<span class="w"> </span><span class="s2">"Noto Sans"</span><span class="w"> </span>EXAMPLE<span class="w"> </span><span class="m">81234567</span>
+</span></code></pre></div>
+<p><code>--sub-font</code> sets only the font name. The rest of the look comes from
+<a href="#subtitle-configuration"><code>subtitle.ass_style</code></a>, a mapping of style fields. A field takes its
+<a href="https://pysubs2.readthedocs.io/en/latest/api-reference.html#ssastyle-style-of-subtitles">pysubs2 name</a>
+(<code>primarycolor</code>) or its ASS name (<code>PrimaryColour</code>). Give sizes and margins for a 1080-line
+picture. unshackle writes a 1080-line canvas in the shape of the video, and the player scales
+it to the screen, so the text has the same size on a 720p, 1080p or 2160p video.</p>
+<div class="language-yaml highlight"><span class="filename">unshackle.yaml</span><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="nt">subtitle</span><span class="p">:</span>
+</span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="w">  </span><span class="nt">ass_style</span><span class="p">:</span>
+</span><span id="__span-13-3"><a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="w">    </span><span class="nt">fontname</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Noto Sans</span>
+</span><span id="__span-13-4"><a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="w">    </span><span class="nt">fontsize</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">72</span>
+</span><span id="__span-13-5"><a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a><span class="w">    </span><span class="nt">primarycolor</span><span class="p">:</span><span class="w"> </span><span class="s">"&amp;H00FFFFFF"</span>
+</span><span id="__span-13-6"><a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a><span class="w">    </span><span class="nt">marginv</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">60</span>
+</span></code></pre></div>
+<p>The fields you leave out keep these defaults: <code>fontname: Arial</code>, <code>fontsize: 72</code>, <code>bold: true</code>,
+<code>outline: 3.6</code>, <code>shadow: 1.5</code>, <code>backcolor: "&amp;HA0000000"</code>, <code>marginl: 100</code>, <code>marginr: 100</code> and
+<code>marginv: 60</code>. Write colours as <code>&amp;HAABBGGRR</code> strings in quotes: in YAML, an unquoted <code>&amp;</code> starts
+an anchor, and an unquoted number is not read as a colour.</p>
+<ul>
+<li>A style makes ASS the output format when you set no <code>--sub-format</code>. With <code>--sub-format ass</code>
+  or <code>ssa</code> the style applies too. With another format, unshackle does not use the style.
+  A <code>--sub-font</code> that you type overrides a <code>sub_format</code> from the configuration file, and stops
+  the download with an error when you also type another <code>--sub-format</code>. A <code>sub_font</code> from the
+  configuration file is ignored when the format is not ASS.</li>
+<li>The style applies only to subtitles that unshackle converts into ASS. A subtitle that is
+  already SSA/ASS keeps its own styles, positions and canvas, and so does its SDH-stripped copy.</li>
+<li>The SDH-stripped copy of a converted track keeps the style.</li>
+<li>unshackle checks the style before it downloads. An unknown field or a value that does not
+  fit its field stops the download with an error.</li>
+<li>With <code>output_mode: sidecar</code> and a <code>sidecar_format</code> other than <code>ass</code>, the sidecar files do
+  not use the style.</li>
+<li>Closed captions that unshackle extracts from the video stay SRT.</li>
+</ul>
+<div class="admonition note">
+<p class="admonition-title">Player settings</p>
+<p>A player draws an ASS subtitle with its own style, so player options for text subtitles,
+such as the mpv options <code>sub-font</code> and <code>sub-font-size</code>, no longer apply. The text size
+follows the height of the video, so on a wide video such as 1920x800 the text is smaller
+than on a 1920x1080 video.</p>
+</div>
+<p>The font must be on your system or in <a href="../../reference/configuration/directories/"><code>directories.fonts</code></a>,
+in a folder with the family name, for example <code>fonts/Noto Sans/NotoSans-Regular.ttf</code>. unshackle
+attaches it to the MKV, as described below.</p>
 <h2 id="fonts-for-styled-subtitles">Fonts for styled subtitles<a class="headerlink" href="#fonts-for-styled-subtitles" title="Permanent link">&para;</a></h2>
 <p>Styled SSA/ASS subtitles reference specific fonts by name. When unshackle muxes such a
 subtitle it scans it for the fonts it uses and attaches the matching font files to the
@@ -3007,14 +3080,14 @@ relevant font packages.</p>
 <h2 id="subtitle-configuration">Subtitle configuration<a class="headerlink" href="#subtitle-configuration" title="Permanent link">&para;</a></h2>
 <p>You can set defaults for all of the behaviour above in the <code>subtitle</code> block of your
 <a href="../../getting-started/configuration-file/">configuration file</a>:</p>
-<div class="language-yaml highlight"><span class="filename">unshackle.yaml</span><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="nt">subtitle</span><span class="p">:</span>
-</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="w">  </span><span class="nt">strip_sdh</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
-</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="w">  </span><span class="nt">preserve_formatting</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
-</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="w">  </span><span class="nt">conversion_method</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">auto</span>
-</span><span id="__span-12-5"><a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a><span class="w">  </span><span class="nt">sdh_method</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">auto</span>
-</span><span id="__span-12-6"><a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a><span class="w">  </span><span class="nt">convert_before_strip</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
-</span><span id="__span-12-7"><a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a><span class="w">  </span><span class="nt">output_mode</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">mux</span>
-</span><span id="__span-12-8"><a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a><span class="w">  </span><span class="nt">sidecar_format</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">srt</span>
+<div class="language-yaml highlight"><span class="filename">unshackle.yaml</span><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="nt">subtitle</span><span class="p">:</span>
+</span><span id="__span-14-2"><a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="w">  </span><span class="nt">strip_sdh</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+</span><span id="__span-14-3"><a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="w">  </span><span class="nt">preserve_formatting</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+</span><span id="__span-14-4"><a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a><span class="w">  </span><span class="nt">conversion_method</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">auto</span>
+</span><span id="__span-14-5"><a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a><span class="w">  </span><span class="nt">sdh_method</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">auto</span>
+</span><span id="__span-14-6"><a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a><span class="w">  </span><span class="nt">convert_before_strip</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+</span><span id="__span-14-7"><a id="__codelineno-14-7" name="__codelineno-14-7" href="#__codelineno-14-7"></a><span class="w">  </span><span class="nt">output_mode</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">mux</span>
+</span><span id="__span-14-8"><a id="__codelineno-14-8" name="__codelineno-14-8" href="#__codelineno-14-8"></a><span class="w">  </span><span class="nt">sidecar_format</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">srt</span>
 </span></code></pre></div>
 <table>
 <thead>
@@ -3080,6 +3153,18 @@ relevant font packages.</p>
 <td>a list of languages</td>
 <td>Languages to sort to the top. The rest keep the default order. Nothing is removed.</td>
 </tr>
+<tr>
+<td><code>dedupe_codecs</code></td>
+<td><em>(unset)</em></td>
+<td>a list of codecs, e.g. <code>[VTT, STPP, WVTT]</code></td>
+<td>Keep one copy of a subtitle that the service sends in several codecs: the earliest listed codec wins.</td>
+</tr>
+<tr>
+<td><code>ass_style</code></td>
+<td><em>(unset)</em></td>
+<td>a mapping of pysubs2 style fields</td>
+<td>The look of subtitles converted to ASS; makes ASS the default output format. See <a href="#custom-font-and-style">custom font and style</a>.</td>
+</tr>
 </tbody>
 </table>
 <h3 id="which-settings-to-change">Which settings to change<a class="headerlink" href="#which-settings-to-change" title="Permanent link">&para;</a></h3>
@@ -3112,6 +3197,10 @@ only when you want something the defaults do not do:</p>
 <tr>
 <td>No stripped copies made at all</td>
 <td><code>strip_sdh: false</code></td>
+</tr>
+<tr>
+<td>One copy of each subtitle when the service sends the same one in several codecs</td>
+<td><code>dedupe_codecs: [VTT, STPP, WVTT]</code></td>
 </tr>
 <tr>
 <td>One backend for every conversion, whatever you install</td>
@@ -3269,7 +3358,7 @@ knowing when working with subtitle tracks in code:</p>
       <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["content.code.annotate", "content.code.copy", "content.tabs.link", "content.tooltips", "navigation.footer", "navigation.indexes", "navigation.sections", "navigation.tabs", "navigation.top", "navigation.tracking", "search.highlight", "search.share", "search.suggest", "toc.follow"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../../assets/javascripts/bundle.c21346df.min.js"></script>
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../assets/favicon.svg">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.0">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.1">
     
     
       
@@ -2703,7 +2703,7 @@ download. For example, <code>dovi_tool</code> only matters if you download Dolby
 <tr>
 <td>MP4Box (GPAC)</td>
 <td><code>MP4Box</code></td>
-<td>Muxing DTS:X Profile 2 (DTS-UHD) audio</td>
+<td>Muxing DTS:X Profile 2 (DTS-UHD) and MPEG-H audio, and 3D video</td>
 </tr>
 <tr>
 <td>dovi_tool</td>
@@ -2758,9 +2758,9 @@ download. For example, <code>dovi_tool</code> only matters if you download Dolby
 </tbody>
 </table>
 <div class="admonition info">
-<p class="admonition-title">MP4Box is only used for DTS:X Profile 2</p>
-<p>Titles with DTS:X Profile 2 (DTS-UHD) audio mux to MP4; everything else muxes to MKV
-with <code>mkvmerge</code>. Install with <code>apt install gpac</code>.</p>
+<p class="admonition-title">MP4Box is only used for DTS:X Profile 2, MPEG-H and 3D video</p>
+<p>Titles with DTS:X Profile 2 (DTS-UHD) or MPEG-H audio, or a stereoscopic 3D video track, mux to
+MP4; everything else muxes to MKV with <code>mkvmerge</code>. Install with <code>apt install gpac</code>.</p>
 </div>
 <div class="admonition tip">
 <p class="admonition-title">SubtitleEdit specifics</p>
@@ -2788,7 +2788,8 @@ reports which tools it found:</p>
 </div>
 <p>It prints a table grouped by category (Core, DRM, HDR, Subtitle, Player,
 Network) with a status column: a green check for tools that resolved and a red
-cross for those it could not find, plus a summary line such as
+cross for those it could not find. A version column shows the version that each
+tool reports, or <code>-</code> when it reports none. It ends with a summary line such as
 <code>All required tools installed ✓</code> or <code>Missing required: &lt;names&gt;</code>.</p>
 <p>If a required tool shows as missing, <code>env check</code> tells you to run
 <code>unshackle setup</code>. You can also install the tool by hand and put it on your
@@ -2912,7 +2913,7 @@ searches for one, so you know where to make it. See the
       <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["content.code.annotate", "content.code.copy", "content.tabs.link", "content.tooltips", "navigation.footer", "navigation.indexes", "navigation.sections", "navigation.tabs", "navigation.top", "navigation.tracking", "search.highlight", "search.share", "search.suggest", "toc.follow"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../../assets/javascripts/bundle.c21346df.min.js"></script>
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>
