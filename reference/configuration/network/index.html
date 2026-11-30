@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../../assets/favicon.svg">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.1">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -2128,7 +2128,7 @@
 <td><code>read_timeout</code></td>
 <td>int</td>
 <td><code>30</code></td>
-<td>Read timeout in seconds (max gap between response chunks).</td>
+<td>Read timeout in seconds (max gap between response chunks). Applies to every request of an rnet session, segment downloads included.</td>
 </tr>
 <tr>
 <td><code>timeout</code></td>
@@ -2350,8 +2350,9 @@ providers and their exit ports:</p>
 </table>
 <div class="admonition note">
 <p class="admonition-title">Provider loading differs between CLI and REST server</p>
-<p>The <code>dl</code> CLI loads all providers, including <code>gluetun</code>. The REST API / remote-client path
-does <strong>not</strong> load <code>gluetun</code>, because it starts a local Docker container. ExpressVPN and ProtonVPN also auto-load when their cached session exists, and Hola
+<p>The <code>dl</code> and <code>search</code> commands load all providers, including <code>gluetun</code>. A server (REST API
+requests, download jobs and remote sessions) and the remote client do <strong>not</strong> load <code>gluetun</code>,
+because it starts a local Docker container. ExpressVPN and ProtonVPN also auto-load when their cached session exists, and Hola
 auto-loads whenever the <code>hola-proxy</code> binary is present.</p>
 </div>
 

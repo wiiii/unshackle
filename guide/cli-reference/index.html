@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../assets/favicon.svg">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.1">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -1143,6 +1143,28 @@
     <span class="md-ellipsis">
       
         prd test DEVICE
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#prd-export-prd_path" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        prd export PRD_PATH
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#prd-inspect" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        prd inspect
       
     </span>
   </a>
@@ -2828,6 +2850,28 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#prd-export-prd_path" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        prd export PRD_PATH
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#prd-inspect" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        prd inspect
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -3032,12 +3076,12 @@
 <tr>
 <td><code>-q</code>, <code>--quality</code></td>
 <td>best</td>
-<td>Resolution(s), comma-separated, e.g. <code>1080,720</code>. <code>-q 1080</code> also matches anamorphic tracks by 16:9 canvas.</td>
+<td>Resolution(s), comma-separated, e.g. <code>1080,720</code>. <code>-q 1080</code> also matches anamorphic tracks by 16:9 canvas, and padded encodes by standard resolution.</td>
 </tr>
 <tr>
 <td><code>-v</code>, <code>--vcodec</code></td>
 <td>any</td>
-<td>Video codec(s). Accepts names or values: <code>AVC</code>/<code>H.264</code>/<code>H264</code>, <code>HEVC</code>/<code>H.265</code>/<code>H265</code>, <code>VC1</code>/<code>VC-1</code>, <code>VP8</code>, <code>VP9</code>, <code>AV1</code>.</td>
+<td>Video codec(s). Accepts names or values: <code>AVC</code>/<code>H.264</code>/<code>H264</code>, <code>HEVC</code>/<code>H.265</code>/<code>H265</code>, <code>VVC</code>/<code>H.266</code>/<code>H266</code>, <code>VC1</code>/<code>VC-1</code>, <code>VP8</code>, <code>VP9</code>, <code>AV1</code>.</td>
 </tr>
 <tr>
 <td><code>-a</code>, <code>--acodec</code></td>
@@ -3067,7 +3111,7 @@
 <tr>
 <td><code>-r</code>, <code>--range</code></td>
 <td><code>SDR</code></td>
-<td>Colour range(s): <code>SDR</code>, <code>HLG</code>, <code>HDR10</code>, <code>HDR10P</code> (HDR10+), <code>DV</code>, <code>HYBRID</code>.</td>
+<td>Colour range(s): <code>SDR</code>, <code>HLG</code>, <code>HDR10</code>, <code>HDR10P</code> (HDR10+), <code>VIVID</code> (HDR Vivid), <code>DV</code>, <code>HYBRID</code>.</td>
 </tr>
 <tr>
 <td><code>--generate-dv</code></td>
@@ -3087,7 +3131,7 @@
 <tr>
 <td><code>--worst</code></td>
 <td>off</td>
-<td>Pick the lowest bitrate within the requested quality. <strong>Requires <code>-q</code>.</strong></td>
+<td>Pick the lowest-bitrate video at each requested resolution, or at the lowest resolution if none is set.</td>
 </tr>
 <tr>
 <td><code>--best-available</code>, <code>--warn-only</code></td>
@@ -3154,6 +3198,11 @@
 <td><code>--require-subs</code></td>
 <td>-</td>
 <td>Subtitle langs that must exist. Fails the title if one is missing. <code>--s-lang</code> still decides what to keep.</td>
+</tr>
+<tr>
+<td><code>--skip-missing</code></td>
+<td>off</td>
+<td>Skip a title that misses a required language or track, and continue with the next title. A run with one title, or a run that skips every title, still fails.</td>
 </tr>
 <tr>
 <td><code>-fs</code>, <code>--forced-subs</code></td>
@@ -3386,7 +3435,7 @@ configuration file.</p>
 <p class="admonition-title">One ID at a time</p>
 <p>You cannot combine <code>--tmdb</code>, <code>--imdb</code> and <code>--tvdb</code>. Give one and unshackle finds the
 others from it, and writes all three to the tags. <code>--anilist</code> is outside that rule and pairs
-with one of them, which is how you attach a western ID to an anime title.
+with one of them, which is how you set the western ID of an anime title yourself.
 An ID with no metadata provider that can find it, such as <code>--tmdb</code> with no <code>tmdb_api_key</code>,
 fails before the download starts. <code>--anilist</code> needs no API key, so it never fails this check.</p>
 </div>
@@ -3539,7 +3588,7 @@ and keeps the service's numbering unchanged. Pick an order that covers the whole
 </table>
 <div class="admonition warning">
 <p class="admonition-title">Some flags cannot be combined</p>
-<p><code>--select-titles</code> and <code>--wanted</code> are mutually exclusive. <code>--worst</code> needs <code>--quality</code>. <code>--vbitrate</code> and <code>--vbitrate-range</code> (and the audio equivalents) are mutually exclusive.</p>
+<p><code>--select-titles</code> and <code>--wanted</code> are mutually exclusive. <code>--vbitrate</code> and <code>--vbitrate-range</code> (and the audio equivalents) are mutually exclusive.</p>
 </div>
 <hr />
 <h2 id="search"><code>search</code><a class="headerlink" href="#search" title="Permanent link">&para;</a></h2>
@@ -3880,7 +3929,7 @@ through the tunnel. It stops at the first step that fails.</p>
 </tr>
 <tr>
 <td><code>wvd dump WVD_PATHS... OUT_DIR</code></td>
-<td>Extract a device's contents (metadata, private key, client ID, VMP) into <code>OUT_DIR/&lt;name&gt;/</code>. With no paths, dumps every WVD in the WVDs directory.</td>
+<td>Extract a device's contents (metadata, private key, client ID, VMP) into <code>OUT_DIR/&lt;name&gt;/</code>. With no paths, dumps every WVD in the WVDs directory. <code>dump</code> skips a device whose <code>OUT_DIR/&lt;name&gt;/</code> folder is not empty.</td>
 </tr>
 <tr>
 <td><code>wvd new NAME PRIVATE_KEY CLIENT_ID [FILE_HASHES]</code></td>
@@ -3925,11 +3974,11 @@ through the tunnel. It stops at the first step that fails.</p>
 </div>
 <hr />
 <h2 id="prd"><code>prd</code><a class="headerlink" href="#prd" title="Permanent link">&para;</a></h2>
-<p>Manage PlayReady Device (<code>.prd</code>) files. Devices live in the configured PRDs directory. Built on <code>pyplayready</code>.</p>
+<p>Manage PlayReady Device (<code>.prd</code>) files. Devices live in the configured PRDs directory. Each command runs the matching <code>pyplayready</code> command.</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-21-1"><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a>unshackle prd COMMAND [ARGS]...
 </span></code></pre></div>
 <h3 id="prd-new-paths"><code>prd new PATHS...</code><a class="headerlink" href="#prd-new-paths" title="Permanent link">&para;</a></h3>
-<p>Make a new <code>.prd</code>. Give either a single folder that contains <code>zgpriv.dat</code> (group key) and <code>bgroupcert.dat</code> (group certificate), or two file paths (group key, then group certificate).</p>
+<p>Make a new <code>.prd</code>. Give either a single folder that contains <code>zgpriv.dat</code> (group key) and <code>bgroupcert.dat</code> (group certificate), or two file paths (group key, then group certificate). <code>prd new</code> refuses a certificate chain that has a device certificate already or that has expired.</p>
 <table>
 <thead>
 <tr>
@@ -3948,13 +3997,13 @@ through the tunnel. It stops at the first step that fails.</p>
 </tr>
 <tr>
 <td><code>-o</code>, <code>--output</code></td>
-<td>Output directory or <code>.prd</code> file path.</td>
+<td>Output directory or <code>.prd</code> file path. The default is the folder that you give, else the PRDs directory.</td>
 </tr>
 </tbody>
 </table>
-<p><code>prd new</code> will not overwrite an existing file.</p>
+<p><code>prd new</code> does not overwrite an existing file.</p>
 <h3 id="prd-reprovision-prd_path"><code>prd reprovision PRD_PATH</code><a class="headerlink" href="#prd-reprovision-prd_path" title="Permanent link">&para;</a></h3>
-<p>Reprovision an existing device by replacing its leaf certificate and keys. Only a device of version 3 or higher can do reprovisioning. Accepts the same <code>-e</code> / <code>-s</code> / <code>-o</code> options. By default it overwrites the device in place.</p>
+<p>Reprovision an existing device by replacing its leaf certificate and keys. Only a provisioned device of version 3 or higher can do reprovisioning. Accepts the same <code>-e</code> / <code>-s</code> / <code>-o</code> options. By default it overwrites the device in place.</p>
 <h3 id="prd-test-device"><code>prd test DEVICE</code><a class="headerlink" href="#prd-test-device" title="Permanent link">&para;</a></h3>
 <p>Do a test of a device against the Microsoft PlayReady demo server and print the returned content keys.</p>
 <table>
@@ -3978,12 +4027,19 @@ through the tunnel. It stops at the first step that fails.</p>
 </tr>
 </tbody>
 </table>
+<p>If the server refuses the licence, <code>prd test</code> logs the server reply and exits with code 0.</p>
+<h3 id="prd-export-prd_path"><code>prd export PRD_PATH</code><a class="headerlink" href="#prd-export-prd_path" title="Permanent link">&para;</a></h3>
+<p>Write the group key (<code>zgpriv.dat</code>) and the group certificate (<code>bgroupcert.dat</code>) of a device into <code>OUT_DIR/&lt;name&gt;/</code>. <code>-o</code> sets <code>OUT_DIR</code>; the default is the current directory. A version 2 device has no group key, so <code>export</code> writes only the certificate. If the folder is not empty, <code>export</code> writes nothing.</p>
+<h3 id="prd-inspect"><code>prd inspect</code><a class="headerlink" href="#prd-inspect" title="Permanent link">&para;</a></h3>
+<p>Show each certificate of a certificate chain: type, security level, expiry date, name, features and keys. Give <code>-d</code> with a <code>.prd</code> file, or <code>-c</code> with a chain file such as <code>bgroupcert.dat</code>.</p>
 <div class="admonition example">
 <p class="admonition-title">Example</p>
 <div class="language-shell highlight"><pre><span></span><code><span id="__span-22-1"><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a>unshackle<span class="w"> </span>prd<span class="w"> </span>new<span class="w"> </span>./device_folder/
 </span><span id="__span-22-2"><a id="__codelineno-22-2" name="__codelineno-22-2" href="#__codelineno-22-2"></a>unshackle<span class="w"> </span>prd<span class="w"> </span>new<span class="w"> </span>zgpriv.dat<span class="w"> </span>bgroupcert.dat<span class="w"> </span>-o<span class="w"> </span>/out/dir
 </span><span id="__span-22-3"><a id="__codelineno-22-3" name="__codelineno-22-3" href="#__codelineno-22-3"></a>unshackle<span class="w"> </span>prd<span class="w"> </span>reprovision<span class="w"> </span>mydevice.prd
 </span><span id="__span-22-4"><a id="__codelineno-22-4" name="__codelineno-22-4" href="#__codelineno-22-4"></a>unshackle<span class="w"> </span>prd<span class="w"> </span><span class="nb">test</span><span class="w"> </span>mydevice.prd<span class="w"> </span>-sl<span class="w"> </span><span class="m">3000</span><span class="w"> </span>-c<span class="w"> </span>aescbc
+</span><span id="__span-22-5"><a id="__codelineno-22-5" name="__codelineno-22-5" href="#__codelineno-22-5"></a>unshackle<span class="w"> </span>prd<span class="w"> </span><span class="nb">export</span><span class="w"> </span>mydevice.prd<span class="w"> </span>-o<span class="w"> </span>./out_dir
+</span><span id="__span-22-6"><a id="__codelineno-22-6" name="__codelineno-22-6" href="#__codelineno-22-6"></a>unshackle<span class="w"> </span>prd<span class="w"> </span>inspect<span class="w"> </span>-d<span class="w"> </span>mydevice.prd
 </span></code></pre></div>
 </div>
 <hr />

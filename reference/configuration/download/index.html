@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../../assets/favicon.svg">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.1">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -2312,7 +2312,7 @@ default. In other words, config only fills in options you did not set on the com
 <td><code>range</code></td>
 <td>list</td>
 <td><code>["SDR"]</code></td>
-<td>Colour range(s): <code>SDR</code>, <code>HLG</code>, <code>HDR10</code>, <code>HDR10P</code>, <code>DV</code>, <code>HYBRID</code>.</td>
+<td>Colour range(s): <code>SDR</code>, <code>HLG</code>, <code>HDR10</code>, <code>HDR10P</code>, <code>VIVID</code>, <code>DV</code>, <code>HYBRID</code>.</td>
 </tr>
 <tr>
 <td><code>channels</code></td>
@@ -2399,6 +2399,12 @@ default. In other words, config only fills in options you did not set on the com
 <td>Warn instead of failing when a requested resolution, range, video language, or audio language is missing, or when one DRM system does not license under <code>--all-drm</code>. The CLI flag is <code>--best-available</code>, also spelled <code>--warn-only</code>.</td>
 </tr>
 <tr>
+<td><code>skip_missing</code></td>
+<td>bool</td>
+<td><code>false</code></td>
+<td>Skip a title that misses a required language (<code>require_audio</code>, <code>require_video</code>, <code>require_subs</code>) or a track that a filter asks for, and continue with the next title. A run with one title, or a run that skips every title, still fails. The CLI flag is <code>--skip-missing</code>. For REST API jobs, set it in the <a href="../services/#serve"><code>serve</code></a> block.</td>
+</tr>
+<tr>
 <td><code>generate_dv</code></td>
 <td>bool</td>
 <td><code>false</code></td>
@@ -2462,7 +2468,9 @@ applies to that service only.</p>
 <p>The <a href="../services/#serve"><code>serve</code></a> block accepts most of the same <code>dl</code> option keys at its top level
 to set server-wide download defaults for every request it handles. The API ignores the
 config keys it does not know there, <code>speed_limit</code> for example. <code>serve</code> has its own
-<code>global_speed_limit</code>.</p>
+<code>global_speed_limit</code>. A <code>serve</code> or <code>services.&lt;TAG&gt;.dl</code> value that the API refuses in a
+request body, <code>workers: 0</code> for example, makes each job that uses it fail at submit with
+<code>400 INVALID_PARAMETERS</code>.</p>
 </div>
 <h2 id="continue_downloads"><code>continue_downloads</code><a class="headerlink" href="#continue_downloads" title="Permanent link">&para;</a></h2>
 <ul>
@@ -2473,7 +2481,10 @@ stopped instead of restarting from byte zero.</p>
 <p>unshackle keeps the segments of a failed track in a <code>resume</code> directory inside the temp
 directory, and the next download of the same track takes them back from there. It removes a
 kept entry after 7 days, and <code>unshackle env clear temp</code> removes them all. A process that is
-killed, or a job cancelled over the REST API, keeps nothing.</p>
+killed, and a job that the REST API cancels, keep their completed segments too. The next run
+moves them into the <code>resume</code> directory, and the next download of the track takes them from
+there. A merge during the download records its progress only when the download fails, so after
+a kill the next download keeps only the segments that the merge had not appended yet.</p>
 <p>unshackle reuses only whole, fully downloaded segments. It always discards partially written
 segments, and no partial-byte (<code>Range</code>) resume across runs takes place. Reuse is possible only
 with proof that the segmentation did not change. The manifest URL, segment count, and byte
@@ -2486,10 +2497,23 @@ ranges must all match the previous download, or the download silently restarts c
   download never make segment files, so this option does not apply to them (the
   downloader has its own in-flight partial-file handling for those).</li>
 <li>HLS resumes Widevine/PlayReady and unencrypted titles only. An AES-128 title always
-  restarts. An HLS failure during the post-download merge step also restarts.</li>
+  restarts. An HLS failure after the post-download merge step starts to join or decrypt
+  segments also restarts, and so does a failure of a multi-period DASH WebVTT subtitle
+  during its merge step. A failure before that point, such as a failed init segment
+  fetch, keeps the downloaded segments.</li>
 <li>A track downloaded with <a href="#merge_segments"><code>merge_segments</code></a> or
-  <a href="../drm/#decrypt_segments"><code>decrypt_segments</code></a> never resumes. Both options consume
-  or rewrite the segment files during the download.</li>
+  <a href="../drm/#decrypt_segments"><code>decrypt_segments</code></a> resumes too. A merge during the download
+  keeps its output file up to the last segment it appended, and the next download cuts the
+  file back to that point and appends from there. A segment that
+  <a href="../drm/#decrypt_segments"><code>decrypt_segments</code></a> decrypted stays decrypted. The next
+  download reuses it only with the same content key, and downloads it again when the
+  content key changed.</li>
+<li>A multi-period DASH track whose periods restart their timeline does not resume with
+  <code>merge_segments</code>: the merge moves the decode times of each period, and the next
+  download cannot continue that from the middle.</li>
+<li>A service that puts a session token in the path of its segment URLs, or in the URL
+  of an HLS variant playlist, gives the track new URLs on each run. Its downloads always
+  restart.</li>
 </ul>
 </div>
 <p>For a one-off resume without changing config, pass <code>dl --continue-downloads</code> on the
@@ -2508,21 +2532,18 @@ is the same either way.</p>
 the next segment it needs and appends every segment that is ready in order, then deletes the
 segment file. With <a href="../drm/#decrypt_segments"><code>decrypt_segments</code></a> also on, each segment is
 appended after its decryption completes, never before.</p>
-<p>This option is off by default because it disables resume, and because its cost during the
-download is not measured. The append reads each segment straight after a worker wrote it, so
-the read usually comes from the page cache. On a hard disk, the append to one file while the
-workers write many segment files can still make the head seek. If a download gets slower with
-the option on, turn it off.</p>
+<p>This option is off by default. In a measurement of a 3 GiB track in
+1500 segments with 16 workers, on an SSD and a loopback server, the merge during the download took
+0.9 s more than the merge after it on Linux and 1.1 s less on Windows. With each connection limited
+to 8 MiB/s, it took 2.2 s less on Linux and 8.0 s less on Windows. On a hard disk, the append to one
+file while the workers write many segment files can make the head seek. If a download gets slower
+with the option on, turn it off.</p>
 <p>This applies to video and audio tracks from DASH, ISM, and HLS. An HLS track qualifies
 only when every segment shares one init segment and one <code>EXT-X-KEY</code>, with no
 <code>EXT-X-DISCONTINUITY</code>, and the DRM is Widevine, PlayReady, or none. AES-128 tracks, tracks
 with content key rotation or discontinuities, and subtitle tracks keep the merge after the download.</p>
-<div class="admonition note">
-<p class="admonition-title">No resume</p>
-<p>A track that merges segment by segment always downloads from the start.
-<a href="#continue_downloads"><code>continue_downloads</code></a> cannot reuse its segments, because unshackle
-deletes each segment after it appends it.</p>
-</div>
+<p>With <a href="#continue_downloads"><code>continue_downloads</code></a> on, a failed track keeps its output file and
+the number of segments in it, and the next download continues from there.</p>
 <div class="language-yaml highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nt">merge_segments</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
 </span></code></pre></div>
 <h2 id="subtitle"><code>subtitle</code><a class="headerlink" href="#subtitle" title="Permanent link">&para;</a></h2>
@@ -2976,6 +2997,12 @@ probes the two highest and the two lowest bitrates first:</p>
 </tr>
 </tbody>
 </table>
+<p>The probe also finds HDR Vivid in HEVC HDR10 and HLG tracks. A track becomes <code>VIVID</code>, so
+<code>-r VIVID</code> selects it, when its first frame carries CUVA HDR Vivid metadata, or when its MPEG-TS
+program map table (PMT) has the <code>cuvv</code> registration. An HLG track never becomes <code>HDR10P</code>. An audio
+track with no codec gets its codec from the PMT of an MPEG-TS first segment: the <code>AVSA</code>
+registration or <code>stream_type</code> <code>0xD5</code> gives <code>Audio Vivid</code>. The probe has no HDR10+ result for an
+MPEG-TS track.</p>
 <p>A probe that fails, or a fragment whose metadata is encrypted, keeps the label from the service.
 unshackle does not probe ISM tracks. Each probe makes one to three small requests: the 64 KiB
 fragment, plus the playlist of an HLS track or the header of a one-file track. The probes run in

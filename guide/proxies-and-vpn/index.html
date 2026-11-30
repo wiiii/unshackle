@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../assets/favicon.svg">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.1">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -2849,7 +2849,8 @@ them in this order.</p>
 <li><strong>An explicit URI.</strong> unshackle uses anything shaped like <code>http://...</code>,
    <code>https://...</code>, or a <code>socks...</code> URI exactly as you give it. unshackle logs
    <code>Using explicit Proxy: ...</code> and does no lookup. A <code>host:port</code> value such as
-   <code>localhost:8080</code> is also an explicit proxy.</li>
+   <code>localhost:8080</code> is also an explicit proxy. A server (<code>--remote</code> or the REST API)
+   refuses a proxy that has no <code>http</code>, <code>https</code> or <code>socks</code> scheme.</li>
 <li><strong>A provider-prefixed query</strong>: <code>provider:query</code>, for example <code>nordvpn:us</code> or
    <code>gluetun:windscribe:us</code>. unshackle finds the proxy provider whose name matches
    the prefix (case-insensitive). It then asks <em>only</em> that proxy provider to find a
@@ -3353,6 +3354,12 @@ in unshackle itself.</p>
 resolves to <code>localhost</code> or a loopback address, such as a region query that Gluetun answers.
 Give <code>--remote</code> a proxy the server can reach, or run the service locally. A server on this
 machine (a <code>remote_services</code> URL on <code>127.0.0.1</code>) can reach a local proxy, so it is exempt.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Not available on a server</p>
+<p><code>unshackle serve</code> does not load Gluetun. A REST API request, a download job and a
+remote session cannot use a <code>gluetun:</code> proxy, also for an API key with <code>server_proxy</code>.
+Use Gluetun with <code>dl</code> or <code>search</code> on your own machine.</p>
 </div>
 <div class="admonition warning">
 <p class="admonition-title">Docker is required</p>
@@ -3944,24 +3951,17 @@ sure that a username and a password are present (there is no 48-character rule).
 </tbody>
 </table>
 <p>The returned proxy is HTTPS on <strong>port 443</strong>.</p>
-<div class="admonition warning">
-<p class="admonition-title">Windscribe is not loaded by the REST API resolver</p>
-<p>The <code>dl</code> command loads the standalone Windscribe proxy provider (and Gluetun), but
-the proxy resolver that the REST API and the remote-download client use does <strong>not</strong>.
-If you drive downloads through the API and need Windscribe or Gluetun exits, get the
-proxy on the CLI side, or use a different proxy provider for API jobs. See the
-developer note below.</p>
-</div>
 <h2 id="developer-notes">Developer notes<a class="headerlink" href="#developer-notes" title="Permanent link">&para;</a></h2>
 <div class="admonition note">
 <p class="admonition-title">One resolution path (developers)</p>
 <p><code>dl</code>, <code>search</code>, the REST API handlers and the remote-service client all load proxy
 providers through <code>load_proxy_providers()</code> in <code>unshackle/core/proxies/resolve.py</code>.
-The REST API and the remote-service client call it through
+The REST API, its download jobs and the remote-service client call it through
 <code>initialize_proxy_providers()</code>, which leaves out Gluetun because Gluetun starts a
-local Docker container. All paths accept the same query grammar: a direct URI, a
-<code>provider:query</code>, a bare query tried against providers in order, or a <code>controld://</code>
-resolver.</p>
+local Docker container. All paths read a value through <code>resolve_proxy_value()</code>, which
+returns the proxy URI with the proxy provider, the query and the log line: a
+<code>controld://</code> resolver, a <code>provider:query</code> or a bare query tried against providers in
+order, or else an explicit proxy URI or <code>host:port</code>.</p>
 <p>The remote-service client resolves <code>--proxy</code> with its own
 <code>resolve_remote_proxy_arg()</code>. It changes a <code>controld:</code> query to a <code>controld://</code>
 resolver for the server with <code>get_remote_proxy()</code>, and it removes Control D from a bare

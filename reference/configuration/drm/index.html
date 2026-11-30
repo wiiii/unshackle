@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../../assets/favicon.svg">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.1">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -2146,6 +2146,8 @@ a <code>widevine</code> or <code>playready</code> sub-entry, or a profile or <co
 that selects only by quality, or only for a different profile, loads no device when the run
 starts. When <code>server_cdm</code> is unset, unshackle then shows a warning, and the server decides who
 licenses the remote session.
+On a server, an API key can replace the entry for a service with its own (see
+<a href="../services/#serve"><code>serve</code></a>).
 With only the top-level <code>default</code> entry, the server CDM licenses when the API key has it. Set
 <code>server_cdm: true</code> on the server entry to keep a per-service entry for local runs only. See
 <a href="../services/#remote_services"><code>remote_services</code></a>.</p>
@@ -2174,7 +2176,8 @@ does not set the order.</p>
 <p>On a server, an entry that holds <code>widevine</code> and <code>playready</code> gives a remote session the server CDM
 of the DRM system of the client's local CDM. The service then makes its manifest for that system,
 so the client's vault keys and its own device apply to the tracks. A client with no local CDM gets
-the device that the entry lists first.</p>
+the device that the entry lists first. A service option that runs the remote session on the server's
+device, such as a server-identity flag, always gets the device that the entry lists first.</p>
 <p>A quality key can also hold a dict of <code>widevine</code> / <code>playready</code> devices, and so can the
 top-level <code>default</code> entry:</p>
 <div class="language-yaml highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nt">cdm</span><span class="p">:</span>
@@ -2421,12 +2424,8 @@ cannot decrypt a segment without its init segment. It applies to DASH tracks and
 tracks that use one init segment, one <code>EXT-X-KEY</code> and no <code>EXT-X-DISCONTINUITY</code>. Every other
 track keeps the whole-file decryption, and so does a track whose init segment mp4decrypt
 cannot key by KID when no content key has that KID.</p>
-<div class="admonition note">
-<p class="admonition-title">No resume</p>
-<p>A track that decrypts segment by segment always downloads from the start.
-<a href="../download/#continue_downloads"><code>continue_downloads</code></a> cannot reuse its segments, because a reused segment
-is already decrypted.</p>
-</div>
+<p>With <a href="../download/#continue_downloads"><code>continue_downloads</code></a> on, a failed track keeps its
+decrypted segments, and the next download reuses them when it has the same content key.</p>
 <div class="language-yaml highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nt">decrypt_segments</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
 </span></code></pre></div>
 

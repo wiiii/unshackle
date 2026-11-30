@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../assets/favicon.svg">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.1">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -1073,6 +1073,17 @@
     <span class="md-ellipsis">
       
         DTS:X Profile 2 and MPEG-H output
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#audio-vivid-output" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Audio Vivid output
       
     </span>
   </a>
@@ -2498,6 +2509,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#audio-vivid-output" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Audio Vivid output
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#3d-output" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2807,7 +2829,7 @@ For an episode with no on-screen name, <code>{episode_name?}</code> and its adja
 <tr>
 <td><code>hdr</code></td>
 <td>Dynamic-range label</td>
-<td><code>HDR</code>, <code>HDR10P</code>, <code>DV</code>, <code>DV.HDR</code>, <code>DV.HDR10P</code>, <code>HLG</code></td>
+<td><code>HDR</code>, <code>HDR10P</code>, <code>DV</code>, <code>DV.HDR</code>, <code>DV.HDR10P</code>, <code>HDRVivid</code>, <code>HLG</code></td>
 </tr>
 <tr>
 <td><code>hfr</code></td>
@@ -3074,11 +3096,13 @@ standard height near it, such as 1600x900, keeps its own height. <code>dl -q</co
 <p>Episodes and songs are always foldered. unshackle writes movies directly into the output directory <em>unless</em> you define a <code>movies</code> folder template (or a single-string <code>folder</code> template, which folders every kind). Set one if you want each movie in its own directory.</p>
 </div>
 <h2 id="music-output-files">Music output files<a class="headerlink" href="#music-output-files" title="Permanent link">&para;</a></h2>
-<p>A song does not go through the muxer. Music services deliver audio in a fragmented MP4, which is
-not a music file. Its header states a length of zero, so a player stops after the first fragment.
-FLAC inside an MP4 is also not a FLAC stream. A rename cannot correct either fault, so unshackle
-remuxes each downloaded audio track into the container of its codec, then moves the file to its
-final path.</p>
+<p>A song does not go through the muxer. Music services deliver audio as a fragmented MP4, a WebM
+file or a plain audio file, and every download has a <code>.mp4</code> name. A fragmented MP4 header states a
+length of zero, so a player stops after the first fragment. A rename cannot correct this, so
+unshackle remuxes each downloaded audio track into the container of its codec, then moves the file
+to its final path.</p>
+<p>FFprobe reads the codec from the downloaded file. The codec that the service declares is used only
+when FFprobe cannot read the file.</p>
 <table>
 <thead>
 <tr>
@@ -3090,6 +3114,14 @@ final path.</p>
 <tr>
 <td>FLAC</td>
 <td><code>.flac</code></td>
+</tr>
+<tr>
+<td>PCM, integer, 24-bit or less</td>
+<td><code>.flac</code></td>
+</tr>
+<tr>
+<td>PCM, more than 24-bit or floating point</td>
+<td><code>.wav</code></td>
 </tr>
 <tr>
 <td>Opus</td>
@@ -3104,13 +3136,24 @@ final path.</p>
 <td><code>.mp3</code></td>
 </tr>
 <tr>
-<td>AAC, ALAC, and all other codecs</td>
+<td>DTS, DTS-HD</td>
+<td><code>.mka</code></td>
+</tr>
+<tr>
+<td>AAC, ALAC, Dolby Digital, Dolby Digital Plus, and all other codecs</td>
 <td><code>.m4a</code></td>
 </tr>
 </tbody>
 </table>
-<p>unshackle re-encodes FLAC in this step. The audio does not change, but the new file states its
-true length. A plain copy cannot, because it keeps the source header and the zero in it.</p>
+<p>unshackle encodes FLAC and PCM to FLAC in this step. The audio does not change, but the new file
+states its true length. A plain copy cannot, because it keeps the source header and the zero in it.
+FLAC cannot hold floating-point PCM, and FFmpeg writes 32-bit FLAC only as an experimental feature,
+so that audio goes to <code>.wav</code>.</p>
+<p>FFmpeg writes DTS into MP4 with the wrong codec entry, so DTS goes to Matroska. AC-4, MPEG-H and
+DTS:X Profile 2 (DTS-UHD) go through MP4Box, because FFmpeg cannot write them into MP4. MP4Box
+needs <a href="../../getting-started/installation/#recommended-and-optional-tools">GPAC</a>.</p>
+<p>With <code>--sample</code>, the same step cuts the song to the sample window. If the window starts after the
+end of the song, unshackle shows a warning and keeps the full download.</p>
 <p>unshackle writes no <code>.mkv</code> file for music, and the <a href="#muxing-options">muxing options</a> below do not
 apply.</p>
 <p>The <code>songs</code> output template names the file. The <code>albums</code> folder template names the folder
@@ -3122,12 +3165,17 @@ around it.</p>
 </span></code></pre></div>
 <h3 id="music-metadata">Music metadata<a class="headerlink" href="#music-metadata" title="Permanent link">&para;</a></h3>
 <p>After the file moves, unshackle writes the metadata into the audio file. It uses Vorbis
-comments for FLAC and Ogg, ID3 frames for MP3, and MP4 atoms for M4A. The tags hold the
-track title, artist, album artist, track and disc numbers, date, genre, ISRC, UPC,
-copyright, and record label. When <code>tag</code> and <code>tag_group_name</code> are set, unshackle also writes the group
-name into a <code>GROUP</code> tag.</p>
+comments for FLAC and Ogg, ID3 frames for MP3 and WAV, MP4 atoms for M4A, and Matroska tags for
+MKA. The tags hold the track title, artist, album artist, track and disc numbers, date, genre,
+ISRC, UPC, copyright, and record label. When the service gives them, unshackle also writes each
+artist of a song with several artists into <code>ARTISTS</code>, and the ReplayGain values into
+<code>REPLAYGAIN_*</code> tags. An Opus file gets no <code>REPLAYGAIN_*</code> tags, because RFC 7845 advises against
+them in Opus files. When <code>tag</code> and <code>tag_group_name</code> are set, unshackle also writes the group name
+into a <code>GROUP</code> tag.</p>
 <p>unshackle embeds cover art when the service gives an artwork URL. It downloads the image
-and puts it in the file.</p>
+and puts it in the file. With no artwork URL, it uses the first image attachment of the song. It
+converts a WebP image to JPEG. It skips an image larger than 16 MiB, the FLAC limit, with a
+warning. An MKA file gets no cover art.</p>
 <p>unshackle writes lyrics when the service supplies them: a <code>LYRICS</code> Vorbis comment for FLAC, a
 <code>USLT</code> frame for MP3, and a <code>©lyr</code> atom for M4A. Ogg uses the same <code>LYRICS</code> field as
 FLAC. unshackle does not write synchronized lyrics (<code>SYLT</code>).</p>
@@ -3136,9 +3184,9 @@ the audio, for example <code>08.Get.Lucky.lrc</code> next to <code>08.Get.Lucky.
 the timed lines from that file. The file also comes back to the client from a remote server.</p>
 <p>A metadata fault does not stop the run. The file is already in place, so unshackle writes a
 warning and continues.</p>
-<div class="admonition warning">
-<p class="admonition-title"><code>--no-mux</code> leaves music files untagged</p>
-<p><a href="../cli-reference/#output-muxing-files"><code>--no-mux</code></a> moves each downloaded track file to the output path without the tagging step. A music file from such a run holds only the metadata that the service put in it.</p>
+<div class="admonition note">
+<p class="admonition-title"><code>--no-mux</code> does not change music output</p>
+<p>A song has no mux step, so <a href="../cli-reference/#output-muxing-files"><code>--no-mux</code></a> does not apply to it. The song gets the same file name, metadata, cover art and lyrics file as in a run without the flag.</p>
 </div>
 <h2 id="muxing-options">Muxing options<a class="headerlink" href="#muxing-options" title="Permanent link">&para;</a></h2>
 <div class="admonition note">
@@ -3317,6 +3365,12 @@ Without MP4Box installed the mux stops.</p>
 <li>SubStation Alpha (<code>.ass</code>) subtitles</li>
 <li>container tags (<code>mkvpropedit</code>)</li>
 </ul>
+<h3 id="audio-vivid-output">Audio Vivid output<a class="headerlink" href="#audio-vivid-output" title="Permanent link">&para;</a></h3>
+<p>No muxer carries Audio Vivid (AVS3-P3): Matroska has no CodecID for it, and FFmpeg and MP4Box cannot
+write it to MP4. unshackle leaves an Audio Vivid track out of the mux and saves its original MPEG-TS file
+beside the output, named like a <code>--no-mux</code> audio file (<code>&lt;name&gt;.&lt;language&gt;.AV3A.ts</code>).</p>
+<p>Audio Vivid needs its own decoder, which you supply. unshackle does not ship one. A title whose only
+tracks are Audio Vivid is not muxed.</p>
 <h3 id="3d-output">3D output<a class="headerlink" href="#3d-output" title="Permanent link">&para;</a></h3>
 <p>A stereoscopic 3D (MV-HEVC) video track also muxes to MP4 with MP4Box, because Matroska has no
 mapping for its second view and <code>mkvmerge</code> drops it. There is no 3D Matroska output. unshackle
@@ -3403,7 +3457,8 @@ wrong colours.</p>
 <li>Descriptive audio gets the visually-impaired flag. SDH subtitles get the hearing-impaired flag. Forced subtitles get the forced flag.</li>
 <li>unshackle writes the chapters from the title's chapter list (see <a href="#chapters-naming">Chapters</a> below).</li>
 </ul>
-<p>The <code>--no-mux</code> flag skips muxing entirely and writes the individual track files, each with a track-type suffix, into the same output/folder structure. A track that shaka-packager decrypts has its date set to 1970-01-01; other tracks keep the date of the source file.</p>
+<p>The <code>--no-mux</code> flag skips muxing entirely and writes the individual track files, each with a track-type suffix, into the same output/folder structure. An audio track in an MP4 container gets the <code>.m4a</code> extension. A track that shaka-packager decrypts has its date set to 1970-01-01; other tracks keep the date of the source file.</p>
+<p>Two output files of one title never get the same name. When a name is already in use, the second file gets the separator of the output template and a number, starting at 2. For example, an audio-description track in the same language and codec as the main audio is saved as <code>&lt;name&gt;.en.AAC.2.m4a</code>. With <code>--split-audio</code>, a muxed file whose name is already on disk first gets the name of its audio codec.</p>
 <h2 id="sample-files">Sample files<a class="headerlink" href="#sample-files" title="Permanent link">&para;</a></h2>
 <p><a href="../cli-reference/#output-muxing-files"><code>--sample</code></a> and <code>--include-sample</code> write a sample into a
 <code>Sample</code> folder inside the output folder of the title. The sample keeps the filename of the
@@ -3492,7 +3547,7 @@ requires: <code>series/73871</code> for a show, <code>movies/113</code> for a fi
 </tbody>
 </table>
 <p>With each value, unshackle first normalises the name to Unicode NFC. A title that a service sends in composed form and in decomposed form gives the same name.</p>
-<p>Regardless of this setting, unshackle always removes or replaces a set of filesystem-unsafe and structural characters during sanitisation. For example, <code>/</code> and <code>;</code> become <code>&amp;</code>, and unshackle removes characters like <code>\ * ! ? , ' " &lt; &gt; | $ # ~</code>. This is why you must never put path-unsafe characters directly in a template.</p>
+<p>Regardless of this setting, unshackle always removes or replaces a set of filesystem-unsafe and structural characters during sanitisation. For example, <code>/</code> and <code>;</code> become <code>&amp;</code>, and unshackle removes characters like <code>\ * ! ? , ' " &lt; &gt; | $ # ~</code>. This is why you must never put path-unsafe characters directly in a template. To change other text in a name, such as <code>&amp;</code> to <code>and</code>, use <a href="../../reference/configuration/output/#filename_replacements"><code>filename_replacements</code></a>.</p>
 <p>unshackle warns at startup about a template that contains <code>&lt; &gt; : " / \ | ? *</code>. It examines a folder template per path segment, so you can use <code>/</code> there as a directory separator.</p>
 <h2 id="directory-filename-configuration">Directory &amp; filename configuration<a class="headerlink" href="#directory-filename-configuration" title="Permanent link">&para;</a></h2>
 <p>The <code>directories</code> config key relocates unshackle's working folders. You can move only the folders in the table below. unshackle protects the core package paths and silently ignores them if you try to override them.</p>

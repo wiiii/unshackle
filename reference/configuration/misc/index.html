@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../../assets/favicon.svg">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.1">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -2250,6 +2250,10 @@ ignored with a warning. Leave it unset for the default order:</p>
 <code>imdb</code>.</p>
 <p><code>anilist</code> is last in the default order. It only answers for anime and returns nothing for
 anything else, so it is harmless there. Move it earlier if you mostly download anime.</p>
+<p>A service can name the metadata provider its catalogue resolves through. unshackle then tries
+that provider first, also ahead of an order that you set. This only changes the order: a
+metadata provider that <code>metadata_providers</code> leaves out stays out. For an anime title the
+service's metadata provider comes first and <code>anilist</code> second.</p>
 <p>The order applies to a title search and to a direct lookup of an ID you give with
 <code>--tmdb</code>, <code>--imdb</code>, <code>--tvdb</code>, or <code>--anilist</code>. A supplied ID always goes to the providers
 that read that kind of ID, and it never falls back to a title search.</p>
@@ -2263,6 +2267,8 @@ and the native one. This option says which of them unshackle uses:</p>
 <p>A work does not always have all three. When the one you asked for is unset on AniList's
 side, unshackle falls back in the order english → romaji → native. It takes the first one
 that is set, so you always get a title.</p>
+<p>A title search compares your query with all three titles. A romaji query thus finds a work
+when the title that this option picks is the English one.</p>
 </div>
 <div class="admonition note">
 <p class="admonition-title">What <code>disable_metadata</code> turns off</p>
@@ -2393,6 +2399,12 @@ result in <code>directories.cache/update_check.json</code>.</p>
 <td><code>catppuccin-mocha</code></td>
 <td>Named colour theme for all CLI output: banner, logs, progress bars, and help screens. One of <code>catppuccin-mocha</code> (aliases <code>default</code>, <code>catppuccin</code>, <code>mocha</code>), <code>dracula</code>, <code>nord</code>, <code>gruvbox</code>, <code>one-dark</code> (alias <code>onedark</code>), <code>tokyo-night</code> (alias <code>tokyonight</code>), <code>monokai</code>, <code>flexoki</code>, <code>solarized-dark</code> (alias <code>solarized</code>). Case-insensitive; underscores work in place of hyphens. Unknown names fall back to the default with a warning. Preview them all with <code>unshackle env theme</code>.</td>
 </tr>
+<tr>
+<td><code>wide_output</code></td>
+<td>bool</td>
+<td><code>false</code></td>
+<td>Print the <code>dl</code> title and track listings at the terminal width. When <code>false</code>, they fold at 80 columns, the width that logs and progress bars always use.</td>
+</tr>
 </tbody>
 </table>
 <hr />
@@ -2429,7 +2441,13 @@ result in <code>directories.cache/update_check.json</code>.</p>
 <td><code>debug_requests</code></td>
 <td>bool</td>
 <td><code>false</code></td>
-<td>Log HTTP requests.</td>
+<td>The one switch that writes an <code>http_request</code> entry for each HTTP attempt to the JSON debug log, with the text response body as received; <code>-d</code> and <code>debug</code> alone write none. With <code>-d</code> it also keeps the HTTP library logs in the console. See <a href="../../../guide/troubleshooting/#debug-requests">Debugging HTTP traffic</a>.</td>
+</tr>
+<tr>
+<td><code>debug_requests_body_limit</code></td>
+<td>int</td>
+<td><code>0</code></td>
+<td>The maximum number of bytes of a response body in an <code>http_request</code> entry. <code>0</code> or unset records the full body. unshackle cuts a longer body and records its full size.</td>
 </tr>
 <tr>
 <td><code>set_terminal_bg</code></td>
@@ -2453,7 +2471,14 @@ INFO level during the DRM handshake. Treat <code>debug</code>, <code>debug_keys<
 sensitive, and keep <code>redact_paths</code> enabled when sharing logs.</p>
 <p><code>debug_keys</code> affects <strong>only</strong> content-encryption keys (the <code>content_key</code>/<code>key</code> fields).
 Passwords, tokens, cookies, and session tokens are <strong>always</strong> redacted regardless of this
-setting, and KIDs, content key counts, and other metadata are always logged either way.</p>
+setting, and KIDs, content key counts, and other metadata are always logged either way.
+The <code>http_request</code> entries of <code>debug_requests</code> are the exception.</p>
+</div>
+<div class="admonition danger">
+<p class="admonition-title"><code>debug_requests</code> writes secrets</p>
+<p>With <code>debug_requests</code> on, the JSONL file holds tokens, passwords, cookies, content keys and account data
+as the servers sent them. unshackle masks only the local folder prefixes in these entries. Keep the file on
+your computer. Never attach it to a report.</p>
 </div>
 <hr />
 <h2 id="deprecated-removed-keys">Deprecated &amp; removed keys<a class="headerlink" href="#deprecated-removed-keys" title="Permanent link">&para;</a></h2>
